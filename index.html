@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ProductVault — Inventory</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+[data-theme="dark"]{--bg:#0a0a0f;--s1:#13131a;--s2:#1c1c27;--s3:#22222f;--bd:#2a2a3d;--tx:#e8e8f0;--mu:#6b6b80;--a1:#7c6aff;--a2:#ff6a6a;--a3:#6affd4;--ok:#4ade80;--wn:#fbbf24;--sh:0 4px 24px rgba(0,0,0,.5);}
+[data-theme="light"]{--bg:#f2f2f8;--s1:#fff;--s2:#f0f0f7;--s3:#e6e6f0;--bd:#dcdce8;--tx:#1a1a2e;--mu:#8080a0;--a1:#6355e8;--a2:#e85555;--a3:#00c896;--ok:#22c55e;--wn:#f59e0b;--sh:0 4px 20px rgba(0,0,0,.08);}
+*{margin:0;padding:0;box-sizing:border-box;transition:background-color .25s,color .25s,border-color .25s;}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;}
+.bg-grid{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(var(--bd) 1px,transparent 1px),linear-gradient(90deg,var(--bd) 1px,transparent 1px);background-size:60px 60px;opacity:.2;}
+.orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;}
+.o1{width:600px;height:600px;background:radial-gradient(circle,rgba(124,106,255,.1) 0%,transparent 70%);top:-200px;left:-100px;animation:drift 14s ease-in-out infinite alternate;}
+.o2{width:400px;height:400px;background:radial-gradient(circle,rgba(106,255,212,.07) 0%,transparent 70%);bottom:-80px;right:-50px;animation:drift 18s ease-in-out infinite alternate-reverse;}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(70px,60px)}}
+.shell{position:relative;z-index:1;display:flex;min-height:100vh;}
+
+/* Sidebar */
+.sidebar{width:240px;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex-shrink:0;}
+.logo{padding:22px 20px;border-bottom:1px solid var(--bd);}
+.lmark{width:36px;height:36px;background:linear-gradient(135deg,var(--a1),var(--a3));border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;margin-bottom:10px;box-shadow:0 0 18px rgba(124,106,255,.35);}
+.lname{font-size:.95rem;font-weight:800;letter-spacing:-.02em;}
+.lsub{font-size:.65rem;color:var(--mu);font-family:'DM Mono',monospace;margin-top:2px;}
+.nsec{padding:14px 0;}
+.nlbl{font-size:.6rem;color:var(--mu);font-family:'DM Mono',monospace;letter-spacing:.12em;text-transform:uppercase;padding:0 20px 8px;}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 20px;font-size:.83rem;font-weight:600;color:var(--mu);cursor:pointer;border-left:3px solid transparent;transition:all .15s;}
+.ni:hover{color:var(--tx);background:rgba(124,106,255,.05);}
+.ni.act{color:var(--a1);border-left-color:var(--a1);background:rgba(124,106,255,.08);}
+.nbdg{margin-left:auto;background:var(--a1);color:#fff;font-size:.6rem;padding:2px 7px;border-radius:10px;font-family:'DM Mono',monospace;}
+.sbot{margin-top:auto;padding:14px 20px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:8px;}
+.ttheme{display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:9px 13px;cursor:pointer;font-size:.8rem;font-weight:600;transition:border-color .2s;}
+.ttheme:hover{border-color:var(--a1);}
+.tpill{width:34px;height:18px;background:var(--bd);border-radius:9px;position:relative;transition:background .3s;flex-shrink:0;}
+[data-theme="dark"] .tpill{background:var(--a1);}
+.tpill::after{content:'';position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .3s;}
+[data-theme="dark"] .tpill::after{transform:translateX(16px);}
+.livepill{display:flex;align-items:center;gap:8px;padding:7px 13px;background:var(--s2);border:1px solid var(--bd);border-radius:9px;font-size:.72rem;font-family:'DM Mono',monospace;color:var(--mu);}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pl 2s infinite;flex-shrink:0;}
+@keyframes pl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.75)}}
+
+/* Main */
+.main{flex:1;padding:30px 36px;overflow-y:auto;}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;animation:fdwn .4s ease both;}
+.tl h2{font-size:1.6rem;font-weight:800;letter-spacing:-.03em;}
+.tl h2 span{color:var(--a1);}
+.tl p{font-size:.7rem;color:var(--mu);font-family:'DM Mono',monospace;margin-top:3px;}
+.tr{display:flex;gap:9px;align-items:center;}
+@keyframes fdwn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sci{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+
+/* Buttons */
+.btn{padding:8px 16px;border-radius:8px;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.bp{background:var(--a1);color:#fff;box-shadow:0 0 14px rgba(124,106,255,.3);}
+.bp:hover{filter:brightness(1.1);transform:translateY(-2px);}
+.bg{background:var(--s2);color:var(--mu);border:1px solid var(--bd);}
+.bg:hover{color:var(--tx);border-color:var(--mu);}
+.bd2{background:rgba(255,106,106,.1);color:var(--a2);border:1px solid rgba(255,106,106,.2);}
+.bd2:hover{background:rgba(255,106,106,.2);}
+.be{background:rgba(124,106,255,.1);color:var(--a1);border:1px solid rgba(124,106,255,.2);}
+.be:hover{background:rgba(124,106,255,.2);}
+.bsm{padding:5px 11px;font-size:.73rem;}
+
+/* Metrics */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:26px;animation:fup .4s .05s ease both;}
+.mc{background:var(--s1);border:1px solid var(--bd);border-radius:13px;padding:18px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s;cursor:default;}
+.mc:hover{transform:translateY(-3px);border-color:var(--a1);box-shadow:var(--sh);}
+.mc::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(124,106,255,.04) 0%,transparent 60%);}
+.mic{font-size:1.3rem;margin-bottom:8px;display:block;}
+.mlb{font-size:.62rem;color:var(--mu);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px;}
+.mv{font-size:1.8rem;font-weight:800;letter-spacing:-.04em;}
+.ms{font-size:.7rem;color:var(--mu);margin-top:3px;}
+.mc:nth-child(1) .mv{color:var(--a1);}
+.mc:nth-child(2) .mv{color:var(--ok);}
+.mc:nth-child(3) .mv{color:var(--a2);}
+.mc:nth-child(4) .mv{color:var(--a3);}
+.mtr{position:absolute;top:14px;right:14px;font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:20px;}
+.tu{background:rgba(74,222,128,.1);color:var(--ok);}
+.td{background:rgba(255,106,106,.1);color:var(--a2);}
+
+/* Charts */
+.cr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin-bottom:26px;animation:fup .4s .1s ease both;}
+.cc{background:var(--s1);border:1px solid var(--bd);border-radius:13px;padding:18px;transition:border-color .2s,box-shadow .2s;}
+.cc:hover{border-color:var(--a1);box-shadow:var(--sh);}
+.ct{font-size:.8rem;font-weight:700;margin-bottom:2px;}
+.cst{font-size:.65rem;color:var(--mu);font-family:'DM Mono',monospace;margin-bottom:12px;}
+.cc canvas{max-height:155px;}
+
+/* Controls */
+.ctrl{display:flex;gap:9px;margin-bottom:16px;animation:fup .4s .15s ease both;}
+.si{flex:1;background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:8px 13px;color:var(--tx);font-family:'Syne',sans-serif;font-size:.83rem;outline:none;transition:border-color .2s;}
+.si::placeholder{color:var(--mu);}
+.si:focus{border-color:var(--a1);}
+.fsl{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:8px 11px;color:var(--tx);font-family:'Syne',sans-serif;font-size:.8rem;outline:none;cursor:pointer;}
+.vt{display:flex;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:3px;gap:2px;}
+.vtb{padding:5px 11px;border-radius:6px;border:none;background:transparent;color:var(--mu);font-size:.83rem;cursor:pointer;transition:all .15s;}
+.vtb.act{background:var(--a1);color:#fff;}
+
+/* Table */
+.tw{background:var(--s1);border:1px solid var(--bd);border-radius:13px;overflow:hidden;animation:fup .4s .2s ease both;}
+.th{display:grid;grid-template-columns:2fr 1fr 1.2fr .8fr .8fr 110px;padding:11px 20px;background:var(--s2);border-bottom:1px solid var(--bd);font-size:.63rem;font-family:'DM Mono',monospace;color:var(--mu);text-transform:uppercase;letter-spacing:.1em;}
+.tr2{display:grid;grid-template-columns:2fr 1fr 1.2fr .8fr .8fr 110px;padding:13px 20px;border-bottom:1px solid var(--bd);align-items:center;transition:background .15s;animation:fup .3s ease both;}
+.tr2:last-child{border-bottom:none;}
+.tr2:hover{background:rgba(124,106,255,.04);}
+.pn{font-weight:700;font-size:.86rem;}
+.pid{font-family:'DM Mono',monospace;font-size:.63rem;color:var(--mu);margin-top:2px;}
+.pt{font-family:'DM Mono',monospace;font-weight:700;color:var(--a3);}
+.cb{display:inline-block;padding:3px 9px;border-radius:20px;font-size:.65rem;font-weight:700;background:rgba(124,106,255,.1);color:var(--a1);border:1px solid rgba(124,106,255,.2);}
+.sd{display:flex;align-items:center;gap:5px;font-size:.73rem;font-weight:600;}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.in{background:var(--ok);box-shadow:0 0 5px var(--ok);}
+.out{background:var(--a2);box-shadow:0 0 5px var(--a2);}
+.rd{font-size:.65rem;color:var(--mu);font-family:'DM Mono',monospace;}
+.ra{display:flex;gap:5px;justify-content:flex-end;}
+
+/* Card grid */
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:13px;animation:fup .4s .2s ease both;}
+.pc{background:var(--s1);border:1px solid var(--bd);border-radius:13px;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s;animation:sci .3s ease both;}
+.pc:hover{transform:translateY(-4px);border-color:var(--a1);box-shadow:var(--sh);}
+.pch{padding:20px 18px 14px;background:linear-gradient(135deg,var(--s2),var(--s3));}
+.pce{font-size:1.9rem;margin-bottom:7px;display:block;}
+.pcn{font-size:.9rem;font-weight:700;margin-bottom:3px;}
+.pcp{font-family:'DM Mono',monospace;color:var(--a3);font-weight:600;}
+.pcb{padding:12px 18px;}
+.pcf{padding:9px 18px;border-top:1px solid var(--bd);display:flex;gap:5px;justify-content:flex-end;}
+
+/* Empty */
+.emp{padding:56px;text-align:center;color:var(--mu);}
+.empbi{font-size:2.2rem;margin-bottom:11px;opacity:.4;}
+
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(10px);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.ov.open{opacity:1;pointer-events:all;}
+.mod{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:28px;width:460px;max-width:96vw;max-height:90vh;overflow-y:auto;transform:scale(.94) translateY(13px);transition:transform .2s;box-shadow:0 40px 80px rgba(0,0,0,.6);}
+.ov.open .mod{transform:scale(1) translateY(0);}
+.mod h3{font-size:1.1rem;font-weight:800;margin-bottom:20px;}
+.mod h3 span{color:var(--a1);}
+.fgr{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.ffl{grid-column:1/-1;}
+.fg2{display:flex;flex-direction:column;gap:5px;}
+.fg2 label{font-size:.62rem;color:var(--mu);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em;}
+.fi{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;color:var(--tx);font-family:'Syne',sans-serif;font-size:.86rem;outline:none;transition:border-color .2s;width:100%;}
+.fi:focus{border-color:var(--a1);}
+.ma{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;}
+
+/* Toasts */
+.ts{position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:5px;}
+.t{background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:11px 15px;font-size:.8rem;font-weight:600;display:flex;align-items:center;gap:7px;animation:tsi .3s ease;box-shadow:0 6px 20px rgba(0,0,0,.4);}
+.t.ok{border-left:3px solid var(--ok);}
+.t.er{border-left:3px solid var(--a2);}
+@keyframes tsi{from{transform:translateX(70px);opacity:0}to{transform:none;opacity:1}}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px;}
+@media(max-width:1100px){.metrics{grid-template-columns:repeat(2,1fr)}.cr{grid-template-columns:1fr}.sidebar{display:none}.main{padding:18px}}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="lmark">P</div>
+      <div class="lname">ProductVault</div>
+      <div class="lsub">Experiment 2.1.1</div>
+    </div>
+    <div class="nsec">
+      <div class="nlbl">Workspace</div>
+      <div class="ni act">📦 Inventory <span class="nbdg" id="sb-n">0</span></div>
+      <div class="ni">📊 Analytics</div>
+      <div class="ni">🏷️ Categories</div>
+      <div class="ni">⚙️ Settings</div>
+    </div>
+    <div class="sbot">
+      <div class="ttheme" onclick="toggleTheme()">
+        <span id="thlbl">🌙 Dark Mode</span>
+        <div class="tpill"></div>
+      </div>
+      <div class="livepill"><span class="pulse"></span>Live sync · 10s</div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="tl">
+        <h2>Product <span>Inventory</span></h2>
+        <p id="lupd">Last updated: just now</p>
+      </div>
+      <div class="tr">
+        <button class="btn bg" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn bp" onclick="openModal()">+ Add Product</button>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="mc"><span class="mic">📦</span><div class="mlb">Total Products</div><div class="mv" id="m1">0</div><div class="ms">in catalog</div><span class="mtr tu" id="mtr">↑ 0</span></div>
+      <div class="mc"><span class="mic">✅</span><div class="mlb">In Stock</div><div class="mv" id="m2">0</div><div class="ms">available</div></div>
+      <div class="mc"><span class="mic">⚠️</span><div class="mlb">Out of Stock</div><div class="mv" id="m3">0</div><div class="ms">need restock</div></div>
+      <div class="mc"><span class="mic">💰</span><div class="mlb">Avg Price</div><div class="mv" id="m4">$0</div><div class="ms">across catalog</div></div>
+    </div>
+
+    <div class="cr">
+      <div class="cc"><div class="ct">By Category</div><div class="cst">Distribution</div><canvas id="c1"></canvas></div>
+      <div class="cc"><div class="ct">Stock Status</div><div class="cst">In vs Out</div><canvas id="c2"></canvas></div>
+      <div class="cc"><div class="ct">Price Range</div><div class="cst">Sorted ascending</div><canvas id="c3"></canvas></div>
+    </div>
+
+    <div class="ctrl">
+      <input class="si" type="text" placeholder="🔍 Search products…" id="si" oninput="fp()"/>
+      <select class="fsl" id="cf" onchange="fp()"><option value="">All Categories</option><option>Electronics</option><option>Clothing</option><option>Food</option><option>Books</option><option>Other</option></select>
+      <select class="fsl" id="sf" onchange="fp()"><option value="">All Stock</option><option value="true">In Stock</option><option value="false">Out of Stock</option></select>
+      <div class="vt">
+        <button class="vtb act" id="vtt" onclick="sv('table')">☰</button>
+        <button class="vtb" id="vtg" onclick="sv('grid')">⊞</button>
+      </div>
+    </div>
+    <div id="pw"></div>
+  </main>
+</div>
+
+<div class="ov" id="ov">
+  <div class="mod">
+    <h3 id="mtit">Add <span>Product</span></h3>
+    <div class="fgr">
+      <div class="fg2 ffl"><label>Name *</label><input class="fi" id="fn" placeholder="e.g. Wireless Mouse"/></div>
+      <div class="fg2"><label>Price ($) *</label><input class="fi" id="fp2" type="number" step=".01" placeholder="29.99"/></div>
+      <div class="fg2"><label>Category *</label><select class="fi" id="fc"><option>Electronics</option><option>Clothing</option><option>Food</option><option>Books</option><option>Other</option></select></div>
+      <div class="fg2 ffl"><label>Description</label><input class="fi" id="fd" placeholder="Short description…"/></div>
+      <div class="fg2"><label>In Stock?</label><select class="fi" id="fsk"><option value="true">Yes</option><option value="false">No</option></select></div>
+    </div>
+    <div class="ma">
+      <button class="btn bg" onclick="cm()">Cancel</button>
+      <button class="btn bp" onclick="sp()">Save Product</button>
+    </div>
+  </div>
+</div>
+<div class="ts" id="ts"></div>
+
+<script>
+const API='/api/products';
+let all=[],eid=null,view='table';
+let c1,c2,c3;
+const EMO={Electronics:'🔌',Clothing:'👕',Food:'🍎',Books:'📚',Other:'📦'};
+const COLS=['#7c6aff','#6affd4','#fbbf24','#ff6a6a','#a78bfa'];
+
+function toggleTheme(){
+  const h=document.documentElement,n=h.dataset.theme==='dark'?'light':'dark';
+  h.dataset.theme=n;
+  document.getElementById('thlbl').textContent=n==='dark'?'🌙 Dark Mode':'☀️ Light Mode';
+  if(all.length)rc(all);
+}
+
+async function load(){
+  try{
+    const r=await fetch(API); all=await r.json();
+    document.getElementById('lupd').textContent='Updated: '+new Date().toLocaleTimeString();
+    document.getElementById('sb-n').textContent=all.length;
+    um(all); rc(all); fp();
+  }catch(e){document.getElementById('pw').innerHTML='<div class="tw"><div class="emp"><div class="empbi">❌</div><p>Cannot connect to API</p></div></div>';}
+}
+
+function um(p){
+  const ins=p.filter(x=>x.inStock).length;
+  const avg=p.length?'$'+(p.reduce((s,x)=>s+x.price,0)/p.length).toFixed(2):'$0';
+  document.getElementById('m1').textContent=p.length;
+  document.getElementById('m2').textContent=ins;
+  document.getElementById('m3').textContent=p.length-ins;
+  document.getElementById('m4').textContent=avg;
+}
+
+function rc(p){
+  const isDark=document.documentElement.dataset.theme==='dark';
+  const gc=isDark?'#2a2a3d':'#dcdce8',tc=isDark?'#6b6b80':'#8080a0';
+  Chart.defaults.color=tc;
+  const cc={};p.forEach(x=>cc[x.category]=(cc[x.category]||0)+1);
+  if(c1)c1.destroy();
+  c1=new Chart(document.getElementById('c1'),{type:'doughnut',data:{labels:Object.keys(cc),datasets:[{data:Object.values(cc),backgroundColor:COLS,borderWidth:0,hoverOffset:5}]},options:{cutout:'66%',plugins:{legend:{position:'bottom',labels:{boxWidth:9,font:{family:'DM Mono',size:10}}}}}});
+  const ins=p.filter(x=>x.inStock).length;
+  if(c2)c2.destroy();
+  c2=new Chart(document.getElementById('c2'),{type:'bar',data:{labels:['In Stock','Out of Stock'],datasets:[{data:[ins,p.length-ins],backgroundColor:['rgba(74,222,128,.7)','rgba(255,106,106,.7)'],borderRadius:7,borderSkipped:false}]},options:{plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{font:{family:'DM Mono',size:10}}},y:{grid:{color:gc},ticks:{font:{family:'DM Mono',size:10}}}}}});
+  const sorted=[...p].sort((a,b)=>a.price-b.price);
+  if(c3)c3.destroy();
+  c3=new Chart(document.getElementById('c3'),{type:'line',data:{labels:sorted.map(x=>x.name.slice(0,7)),datasets:[{data:sorted.map(x=>x.price),borderColor:'#7c6aff',backgroundColor:'rgba(124,106,255,.1)',fill:true,tension:.4,pointBackgroundColor:'#7c6aff',pointRadius:3}]},options:{plugins:{legend:{display:false}},scales:{x:{display:false},y:{grid:{color:gc},ticks:{callback:v=>'$'+v,font:{family:'DM Mono',size:10}}}}}});
+}
+
+function fp(){
+  const q=document.getElementById('si').value.toLowerCase();
+  const cat=document.getElementById('cf').value;
+  const stk=document.getElementById('sf').value;
+  rp(all.filter(p=>{
+    const mq=p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q);
+    return mq&&(!cat||p.category===cat)&&(stk===''||String(p.inStock)===stk);
+  }));
+}
+
+function sv(v){
+  view=v;
+  document.getElementById('vtt').className='vtb'+(v==='table'?' act':'');
+  document.getElementById('vtg').className='vtb'+(v==='grid'?' act':'');
+  fp();
+}
+
+function rp(p){
+  const w=document.getElementById('pw');
+  if(!p.length){w.innerHTML='<div class="tw"><div class="emp"><div class="empbi">📭</div><p>No products match filters</p></div></div>';return;}
+  if(view==='table'){
+    w.innerHTML=`<div class="tw"><div class="th"><span>Product</span><span>Price</span><span>Category</span><span>Status</span><span>Added</span><span style="text-align:right">Actions</span></div><div>${p.map((x,i)=>`<div class="tr2" style="animation-delay:${i*.04}s"><div><div class="pn">${x.name}</div><div class="pid">${x._id.slice(-8)}</div></div><div class="pt">$${x.price.toFixed(2)}</div><div><span class="cb">${x.category}</span></div><div class="sd"><span class="dot ${x.inStock?'in':'out'}"></span>${x.inStock?'In Stock':'Out'}</div><div class="rd">${new Date(x.createdAt).toLocaleDateString()}</div><div class="ra"><button class="btn be bsm" onclick="ep('${x._id}')">✏</button><button class="btn bd2 bsm" onclick="dp('${x._id}')">🗑</button></div></div>`).join('')}</div></div>`;
+  } else {
+    w.innerHTML=`<div class="cg">${p.map((x,i)=>`<div class="pc" style="animation-delay:${i*.05}s"><div class="pch"><span class="pce">${EMO[x.category]||'📦'}</span><div class="pcn">${x.name}</div><div class="pcp">$${x.price.toFixed(2)}</div></div><div class="pcb"><span class="cb">${x.category}</span> <span class="sd" style="display:inline-flex"><span class="dot ${x.inStock?'in':'out'}"></span>${x.inStock?'In':'Out'}</span>${x.description?`<p style="font-size:.75rem;color:var(--mu);margin-top:7px">${x.description}</p>`:''}</div><div class="pcf"><button class="btn be bsm" onclick="ep('${x._id}')">✏ Edit</button><button class="btn bd2 bsm" onclick="dp('${x._id}')">🗑</button></div></div>`).join('')}</div>`;
+  }
+}
+
+function om(id){eid=id||null;document.getElementById('mtit').innerHTML=id?'Edit <span>Product</span>':'Add <span>Product</span>';if(!id){['fn','fp2','fd'].forEach(i=>document.getElementById(i).value='');document.getElementById('fsk').value='true';}document.getElementById('ov').classList.add('open');}
+function cm(){document.getElementById('ov').classList.remove('open');eid=null;}
+function openModal(id){om(id);}
+function closeModal(){cm();}
+
+async function ep(id){
+  const p=all.find(x=>x._id===id);if(!p)return;
+  document.getElementById('fn').value=p.name;document.getElementById('fp2').value=p.price;
+  document.getElementById('fd').value=p.description||'';document.getElementById('fc').value=p.category;
+  document.getElementById('fsk').value=String(p.inStock);om(id);
+}
+
+async function sp(){
+  const body={name:document.getElementById('fn').value.trim(),price:parseFloat(document.getElementById('fp2').value),category:document.getElementById('fc').value,description:document.getElementById('fd').value.trim(),inStock:document.getElementById('fsk').value==='true'};
+  if(!body.name||isNaN(body.price)){toast('Fill required fields','er');return;}
+  try{const r=await fetch(eid?`${API}/${eid}`:API,{method:eid?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error((await r.json()).error);cm();toast(eid?'✅ Updated':'✅ Created','ok');load();}
+  catch(e){toast('❌ '+e.message,'er');}
+}
+
+async function dp(id){
+  if(!confirm('Delete this product?'))return;
+  try{await fetch(`${API}/${id}`,{method:'DELETE'});toast('🗑 Deleted','ok');load();}
+  catch(e){toast('❌ Error','er');}
+}
+
+function exportCSV(){
+  if(!all.length){toast('No products','er');return;}
+  const h=['ID','Name','Price','Category','InStock','Description','CreatedAt'];
+  const rows=all.map(p=>[p._id,`"${p.name}"`,p.price,p.category,p.inStock,`"${p.description||''}"`,p.createdAt]);
+  const csv=[h.join(','),...rows.map(r=>r.join(','))].join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='products.csv';a.click();
+  toast('⬇ CSV exported','ok');
+}
+
+function toast(msg,type='ok'){
+  const w=document.getElementById('ts'),el=document.createElement('div');
+  el.className=`t ${type}`;el.textContent=msg;w.appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+document.getElementById('ov').addEventListener('click',e=>{if(e.target===document.getElementById('ov'))cm();});
+load();setInterval(load,10000);
+</script>
+</body>
+</html>
